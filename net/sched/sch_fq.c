@@ -311,7 +311,7 @@ static bool fq_fastpath_check(struct Qdisc *sch, struct sk_buff *skb, u64 now)
 
 	sk = skb->sk;
 	if (sk && sk_fullsock(sk) && !sk_is_tcp(sk) &&
-	    sk->sk_max_pacing_rate != ~0UL)
+	    READ_ONCE(sk->sk_max_pacing_rate) != ~0UL)
 		return false;
 
 	if (q->flow_max_rate != ~0UL)
@@ -682,7 +682,7 @@ begin:
 	 */
 	if (!skb->tstamp) {
 		if (skb->sk)
-			rate = min(skb->sk->sk_pacing_rate, rate);
+			rate = min(READ_ONCE(skb->sk->sk_pacing_rate), rate);
 
 		if (rate <= q->low_rate_threshold) {
 			f->credit = 0;
