@@ -48,6 +48,31 @@ static inline int task_nice_ioclass(struct task_struct *task)
 
 #ifdef CONFIG_BLOCK
 int __get_task_ioprio(struct task_struct *p);
+
+/*
+ * If the task has set an I/O priority, use that. Otherwise, return
+ * the default I/O priority.
+ *
+ * Expected to be called for current task or with task_lock() held to keep
+ * io_context stable.
+ */
+static inline int task_ioprio_value(struct task_struct *p)
+{
+	struct io_context *ioc = p->io_context;
+	int prio;
+
+	if (p != current)
+		lockdep_assert_held(&p->alloc_lock);
+	if (ioc)
+		prio = ioc->ioprio;
+	else
+		prio = IOPRIO_DEFAULT;
+
+	if (IOPRIO_PRIO_CLASS(prio) == IOPRIO_CLASS_NONE)
+		prio = IOPRIO_PRIO_VALUE(task_nice_ioclass(p),
+					 task_nice_ioprio(p));
+	return prio;
+}
 #else
 static inline int __get_task_ioprio(struct task_struct *p)
 {
@@ -57,7 +82,11 @@ static inline int __get_task_ioprio(struct task_struct *p)
 
 static inline int get_current_ioprio(void)
 {
-	return __get_task_ioprio(current);
+#ifdef CONFIG_BLOCK
+	return task_ioprio_value(current);
+#else
+	return IOPRIO_DEFAULT;
+#endif
 }
 
 extern int set_task_ioprio(struct task_struct *task, int ioprio);
