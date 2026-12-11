@@ -280,7 +280,7 @@ static void fq_gc(struct fq_sched_data *q,
  *
  * FQ can not use generic TCQ_F_CAN_BYPASS infrastructure.
  */
-static bool fq_fastpath_check(const struct Qdisc *sch, struct sk_buff *skb)
+static bool fq_fastpath_check(struct Qdisc *sch, struct sk_buff *skb)
 {
 	const struct fq_sched_data *q = qdisc_priv(sch);
 	const struct sock *sk;
